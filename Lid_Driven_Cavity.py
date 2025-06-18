@@ -184,8 +184,6 @@ def simulate(u, v, p, dx, dy, dt, t_end, nu, rho, method, save_interval=100, sav
     return u, v, p
 
 def plot_mesh(Lx, Ly, Nx, Ny, save_path="mesh.png"):
-    dx = Lx / Nx
-    dy = Ly / Ny
 
     x = np.linspace(0, Lx, Nx+1)
     y = np.linspace(0, Ly, Ny+1)
@@ -317,6 +315,8 @@ dx, dy = Lx / Nx, Ly / Ny
 # Time parameters
 dt = 0.0005
 t_end = 10.0
+
+# Fluid properties
 nu = 0.01  # kinematic viscosity
 rho = 1.0  # density
 
