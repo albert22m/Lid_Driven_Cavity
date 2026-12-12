@@ -126,11 +126,12 @@ def pressure_poisson(p, div, dx, dy, rho, dt, max_iter=1000, tol=1e-6):
         p_new[0, -1] = 0.0
 
         res = np.sqrt(res) / (p.shape[0] * p.shape[1])
-        if res < tol:
-            break
 
         # Swap arrays
         p, p_new = p_new, p
+
+        if res < tol:
+            break
 
     return p
 
@@ -152,8 +153,10 @@ def simulate(u, v, p, dx, dy, dt, t_end, nu, rho, method, save_interval=100, sav
 
     if method == 'RK3':
         time_stepper = RK3
-    else:
+    elif method == 'RK4':
         time_stepper = RK4
+    else:
+        raise ValueError(f"Unknown time integration method: {method!r} (use 'RK3' or 'RK4')")
     
     while t < t_end:
         # Step 1: RK intermediate velocity (u*, v*)
@@ -219,8 +222,7 @@ def plot_mesh(Lx, Ly, Nx, Ny, save_path="mesh.png"):
     plt.close()
 
 def velocity_magnitude(args):
-    idx, file_path, Nx, Ny, Lx, Ly, dt = args
-    dx, dy = Lx / Nx, Ly / Ny
+    idx, file_path, Nx, Ny, Lx, Ly, dt_frame = args
     x = np.linspace(0, Lx, Nx+1)
     y = np.linspace(0, Ly, Ny+1)
     X, Y = np.meshgrid(x, y, indexing='ij')
@@ -236,18 +238,15 @@ def velocity_magnitude(args):
     cbar.set_ticks(np.linspace(0, 1, 6))
     cbar.ax.tick_params(labelsize=14)
 
-    # Quiver plot
-    #plt.quiver(X[::2, ::2], Y[::2, ::2], u[::2, ::2], v[::2, ::2], color='white', scale=5)
-
     plt.streamplot(X.T[::2, ::2], Y.T[::2, ::2], u.T[::2, ::2], v.T[::2, ::2],
                    color='white', linewidth=1, density=1.4, arrowsize=1, arrowstyle='->')
 
-    plt.title(f"Velocity field (t = {((idx + 1) * dt * 100):.1f})", fontsize=20)
+    plt.title(f"Velocity field (t = {((idx + 1) * dt_frame):.1f})", fontsize=20)
     plt.xlabel("x", fontsize=16)
     plt.ylabel("y", fontsize=16)
     plt.xticks(fontsize=14)
     plt.yticks(fontsize=14)
-    plt.axis('equal')
+    plt.gca().set_aspect('equal', adjustable='box')
     plt.xlim(0, Lx)
     plt.ylim(0, Ly)
     plt.tight_layout()
@@ -257,8 +256,7 @@ def velocity_magnitude(args):
     plt.close()
 
 def pressure_isolines(args):
-    idx, file_path, Nx, Ny, Lx, Ly, dt = args
-    dx, dy = Lx / Nx, Ly / Ny
+    idx, file_path, Nx, Ny, Lx, Ly, dt_frame = args
     x = np.linspace(0, Lx, Nx+1)
     y = np.linspace(0, Ly, Ny+1)
     X, Y = np.meshgrid(x, y, indexing='ij')
@@ -275,12 +273,12 @@ def pressure_isolines(args):
     lines = plt.contour(X, Y, p, levels=20, colors='black', linewidths=0.5)
     plt.clabel(lines, inline=True, fontsize=10, fmt="%.2f")
 
-    plt.title(f"Pressure Field & Isolines (t = {((idx + 1) * dt * 100):.1f})", fontsize=20)
+    plt.title(f"Pressure Field & Isolines (t = {((idx + 1) * dt_frame):.1f})", fontsize=20)
     plt.xlabel("x", fontsize=16)
     plt.ylabel("y", fontsize=16)
     plt.xticks(fontsize=14)
     plt.yticks(fontsize=14)
-    plt.axis('equal')
+    plt.gca().set_aspect('equal', adjustable='box')
     plt.xlim(0, Lx)
     plt.ylim(0, Ly)
     plt.tight_layout()
@@ -289,8 +287,8 @@ def pressure_isolines(args):
     plt.savefig(f"pressure_isolines/p_isolines_{idx:04d}.png")
     plt.close()
 
-def make_video(fps=10):
-    for folder in os.listdir("."):
+def make_video(folders=("velocity_magnitude", "pressure_isolines"), fps=10):
+    for folder in folders:
         if os.path.isdir(folder):
             frame_files = sorted([f for f in os.listdir(folder) if f.endswith(".png")])
             if frame_files:
@@ -305,51 +303,54 @@ def make_video(fps=10):
                 writer.close()
                 print(f"      > Video saved as {output_video}")
 
-############################################################################################################
+def main():
+    # Domain parameters
+    Lx, Ly = 1.0, 1.0
+    Nx, Ny = 128, 128
+    dx, dy = Lx / Nx, Ly / Ny
 
-# Domain parameters
-Lx, Ly = 1.0, 1.0
-Nx, Ny = 128, 128
-dx, dy = Lx / Nx, Ly / Ny
+    # Time parameters
+    dt = 0.0005
+    t_end = 10.0
+    method = 'RK4'          # 'RK3' or 'RK4'
+    save_interval = 100     # save one frame every save_interval steps
+    dt_frame = dt * save_interval
 
-# Time parameters
-dt = 0.0005
-t_end = 10.0
+    # Fluid properties
+    nu = 0.01  # kinematic viscosity
+    rho = 1.0  # density
 
-# Fluid properties
-nu = 0.01  # kinematic viscosity
-rho = 1.0  # density
+    plot_mesh(Lx, Ly, Nx, Ny)
 
-# Grid
-x = np.linspace(0, Lx, Nx+1)
-y = np.linspace(0, Ly, Ny+1)
-X, Y = np.meshgrid(x, y, indexing='ij')
-plot_mesh(Lx, Ly, Nx, Ny)
+    # Initialize fields
+    u = np.zeros((Nx+1, Ny+1))  # x-velocity
+    v = np.zeros((Nx+1, Ny+1))  # y-velocity
+    p = np.zeros((Nx+1, Ny+1))  # pressure
 
-# Initialize fields
-u = np.zeros((Nx+1, Ny+1))  # x-velocity
-v = np.zeros((Nx+1, Ny+1))  # y-velocity
-p = np.zeros((Nx+1, Ny+1))  # pressure
+    # Check for existing .npz simulation data
+    data_files_exist = os.path.exists("sim_data_npz") and any(f.endswith(".npz") for f in os.listdir("sim_data_npz"))
 
-# Check for existing .npz simulation data
-data_files_exist = os.path.exists("sim_data_npz") and any(f.endswith(".npz") for f in os.listdir("sim_data_npz"))
+    if data_files_exist:
+        print("  > Binary data found, skipping simulation and proceeding to postprocessing...")
+    else:
+        print("  > No data found, running simulation...")
+        u, v = boundary_conditions(u, v)
+        simulate(u, v, p, dx, dy, dt, t_end, nu, rho, method, save_interval)
 
-if data_files_exist:
-    print("  > Binary data found, skipping simulation and proceeding to postprocessing...")
-else:
-    print("  > No data found, running simulation...")
-    u, v = boundary_conditions(u, v)
-    u_final, v_final, p_final = simulate(u, v, p, dx, dy, dt, t_end, nu, rho, method='RK4')
+    # POSTPROCESSING #######################################################################################
+    frame_files = sorted([f for f in os.listdir("sim_data_npz") if f.endswith(".npz")])
+    file_paths = [os.path.join("sim_data_npz", f) for f in frame_files]
+    plot_args = [(i, path, Nx, Ny, Lx, Ly, dt_frame) for i, path in enumerate(file_paths)]
 
-# POSTPROCESSING ###########################################################################################
-frame_files = sorted([f for f in os.listdir("sim_data_npz") if f.endswith(".npz")])
-file_paths = [os.path.join("sim_data_npz", f) for f in frame_files]
-args_v = [(i, path, Nx, Ny, Lx, Ly, dt) for i, path in enumerate(file_paths)]
-args_p = [(i, path, Nx, Ny, Lx, Ly, dt) for i, path in enumerate(file_paths)]
+    # Render both sets of frames in parallel (list() re-raises any worker error)
+    with ProcessPoolExecutor() as executor:
+        vel_jobs = executor.map(velocity_magnitude, plot_args)
+        p_jobs = executor.map(pressure_isolines, plot_args)
+        list(vel_jobs)
+        list(p_jobs)
 
-# Run both in parallel
-with ProcessPoolExecutor() as executor:
-    executor.map(velocity_magnitude, args_v)
-    executor.map(pressure_isolines, args_p)
+    make_video()
 
-make_video()
+
+if __name__ == "__main__":
+    main()
