@@ -1,4 +1,3 @@
-# Fortran build and output
 fortran/obj/
 fortran/mod/
 fortran/output/
@@ -6,7 +5,6 @@ fortran/cavity
 *.o
 *.mod
 
-# Python outputs
 python/sim_data_npz/
 python/velocity_magnitude/
 python/pressure_isolines/
@@ -14,5 +12,4 @@ python/mesh.png
 python/*.mp4
 __pycache__/
 
-# Editor
 .vscode/
