@@ -88,8 +88,8 @@ def read_field(name):
 
 def setup_axes(title):
     plt.title(title, fontsize=20)
-    plt.xlabel("x", fontsize=16)
-    plt.ylabel("y", fontsize=16)
+    plt.xlabel("$x$", fontsize=16)
+    plt.ylabel("$y$", fontsize=16)
     plt.xticks(fontsize=14)
     plt.yticks(fontsize=14)
     plt.xlim(0, args.L)
@@ -116,7 +116,7 @@ plt.figure(figsize=(14, 12))
 if args.field == "mag":
     contour = plt.contourf(X, Y, field, levels=50, cmap="viridis")
     cbar = plt.colorbar(contour, fraction=0.046, pad=0.04)
-    cbar.set_label("Velocity Magnitude", fontsize=16)
+    cbar.set_label("Velocity Magnitude $(U)$", fontsize=16)
     cbar.ax.tick_params(labelsize=14)
 
     strm = plt.streamplot(
@@ -128,27 +128,30 @@ if args.field == "mag":
 
     strm.lines.set_alpha(0.5)
     strm.arrows.set_alpha(0.5)
-    setup_axes(f"Velocity field (t = {t_str})")
+    setup_axes(f"Velocity magnitude $(t = {t_str})$")
     out = "velocity_magnitude.png"
 
 elif args.field == "p":
     filled = plt.contourf(X, Y, field, levels=50, cmap="coolwarm")
     cbar = plt.colorbar(filled, fraction=0.046, pad=0.04)
-    cbar.set_label("Pressure", fontsize=16)
+    cbar.set_label("Pressure $(p)$", fontsize=16)
     cbar.ax.tick_params(labelsize=14)
 
     lines = plt.contour(X, Y, field, levels=20, colors="black", linewidths=0.5)
     plt.clabel(lines, inline=True, fontsize=10, fmt="%.2f")
-    setup_axes(f"Pressure Field & Isolines (t = {t_str})")
+    setup_axes(f"Pressure Field $(t = {t_str})$")
     out = "pressure_isolines.png"
 
 else:
-    label = {"u": "u velocity", "v": "v velocity"}[args.field]
-    contour = plt.contourf(X, Y, field, levels=50, cmap="viridis")
+    title = {"u": "Horizontal velocity", "v": "Vertical velocity"}[args.field]
+    vmax = np.abs(field).max() or 1.0
+    contour = plt.contourf(X, Y, field, levels=np.linspace(-vmax, vmax, 51), cmap="RdBu_r")
     cbar = plt.colorbar(contour, fraction=0.046, pad=0.04)
-    cbar.set_label(label, fontsize=16)
+    cbar.set_label(f"${args.field}$", fontsize=16)
+    cbar.set_ticks(np.linspace(-vmax, vmax, 7))
+    cbar.ax.yaxis.set_major_formatter("{x:.2f}")
     cbar.ax.tick_params(labelsize=14)
-    setup_axes(f"{label} (t = {t_str})")
+    setup_axes(f"{title} $(t = {t_str})$")
     out = f"{args.field}_velocity.png"
 
 # ---------------------------------------------------------------- output
