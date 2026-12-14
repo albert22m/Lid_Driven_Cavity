@@ -3,7 +3,7 @@ FC      = gfortran
 # make              -> debug build (slow, with runtime checks)
 # make MODE=release -> optimized build
 #   -ffp-contract=off disables fused multiply-add so results do not depend on
-#   the CPU; -march=native tunes the binary to this machine (not portable).
+#   the CPU; -march=native tunes the binary to this machine.
 ifeq ($(MODE),release)
     FFLAGS = -O3 -march=native -ffp-contract=off -Wall -Wextra -Wconversion-extra
 else
@@ -47,7 +47,6 @@ $(OBJ)/%.o: $(SRC)/%.f90 | $(OBJ) $(MOD)
 $(OBJ)/main.o: main.f90 $(OBJ)/parameters.o $(OBJ)/variables.o $(OBJ)/boundary.o $(OBJ)/output.o $(OBJ)/time_integration.o $(OBJ)/pressure.o | $(OBJ) $(MOD)
 	$(FC) $(FFLAGS) -J$(MOD) -I$(MOD) -c $< -o $@
 
-# note: clean also removes output/ (fields and images)
 clean:
 	rm -rf $(OBJ) $(MOD) $(TARGET) $(OUT)
 
