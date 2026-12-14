@@ -35,9 +35,10 @@ program main
         call apply_boundary_conditions(u, v)
 
         if (mod(n, print_interval) == 0) then
-            write(*, '(A,I6,A,F8.4,A,ES10.3,A,ES10.3)') &
+            write(*, '(A,I6,A,F8.4,A,ES10.3,A,ES10.3,A,ES10.3)') &
                 'step ', n, '  t =', real(n, real64) * dt, &
-                '  max|u| =', maxval(abs(u)), '  max|v| =', maxval(abs(v))
+                '  max|u| =', maxval(abs(u)), '  max|v| =', maxval(abs(v)), &
+                '  E_k =', 0.5_real64 * sum(u**2 + v**2) * dx * dy
         end if
     end do
 
