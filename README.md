@@ -69,6 +69,7 @@ The lid-driven cavity problem is a classic benchmark problem in computational fl
 .
 ├── python/     Python (Numba) implementation
 ├── fortran/    Fortran implementation
+├── lid_driven_cavity.pdf    Detailed description of the method
 ├── LICENSE
 └── README.md
 ```
